@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sayı Treni - Matematik Oyunu</title>
+<!-- Google Fonts: Quicksand -->
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+--bg-color: #87CEEB; /* Gökyüzü Mavisi */
+--grass-color: #90EE90; /* Çimen Yeşili */
+--primary-color: #FF6B6B; /* Canlı Mercan */
+--secondary-color: #4ECDC4; /* Turkuaz */
+--accent-color: #FFE66D; /* Güneş Sarısı */
+--text-color: #2D3436;
+--white: #ffffff;
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+user-select: none; /* Metin seçimini engelle */
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+font-family: 'Quicksand', sans-serif;
+background-color: var(--bg-color);
+height: 100vh;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+position: relative;
+}
+
+/* Arka Plan Dekorasyonu (Çimen ve Bulutlar) */
+.background-decor {
+position: absolute;
+bottom: 0;
+width: 100%;
+height: 30%;
+background-color: var(--grass-color);
+border-top: 5px solid #76c076;
+z-index: -1;
+border-radius: 50% 50% 0 0 / 20px 20px 0 0;
+}
+
+/* Ekranlar (Start, Game, End) */
+.screen {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+transition: opacity 0.5s;
+z-index: 10;
+}
+
+.hidden {
+display: none !important;
+opacity: 0;
+pointer-events: none;
+}
+
+/* Başlangıç Ekranı */
+#start-screen {
+background: linear-gradient(180deg, var(--bg-color) 0%, var(--grass-color) 100%);
+}
+
+h1 {
+font-size: 3rem;
+color: var(--white);
+text-shadow: 2px 2px 0px var(--text-color);
+margin-bottom: 20px;
+text-align: center;
+}
+
+.btn-start, .btn-replay {
+background-color: var(--primary-color);
+color: white;
+padding: 15px 40px;
+font-size: 1.5rem;
+border: none;
+border-radius: 50px;
+cursor: pointer;
+box-shadow: 0 5px 0 #c44d4d;
+font-family: 'Quicksand', sans-serif;
+font-weight: 700;
+transition: transform 0.1s;
+}
+
+.btn-start:active, .btn-replay:active {
+transform: translateY(5px);
+box-shadow: none;
+}
+
+/* Oyun Ekranı */
+#game-screen {
+justify-content: space-between;
+padding: 20px;
+}
+
+/* Üst Panel (Can ve Puan) */
+.hud {
+display: flex;
+justify-content: space-between;
+width: 100%;
+max-width: 600px;
+padding: 10px;
+background: rgba(255, 255, 255, 0.8);
+border-radius: 15px;
+margin-top: 10px;
+}
+
+.lives {
+font-size: 1.5rem;
+color: var(--primary-color);
+}
+
+.score {
+font-size: 1.5rem;
+font-weight: bold;
+color: var(--text-color);
+}
+
+/* Tren Alanı */
+.train-container {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-grow: 1;
+width: 100%;
+overflow-x: visible;
+}
+
+.train {
+display: flex;
+align-items: flex-end;
+gap: 5px;
+animation: float 3s ease-in-out infinite;
+}
+
+/* Lokomotif ve Vagon Tasarımı */
+.wagon {
+width: 80px;
+height: 80px;
+background-color: var(--secondary-color);
+border: 3px solid #fff;
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 2.5rem;
+font-weight: bold;
+color: white;
+position: relative;
+box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+}
+
+.wagon.question-mark {
+background-color: var(--accent-color);
+color: var(--text-color);
+animation: pulse 1.5s infinite;
+}
+
+/* Tekerlekler */
+.wagon::after, .wagon::before {
+content: '';
+position: absolute;
+bottom: -10px;
+width: 20px;
+height: 20px;
+background-color: #333;
+border-radius: 50%;
+border: 2px solid #999;
+}
+.wagon::before { left: 10px; }
+.wagon::after { right: 10px; }
+
+/* Bağlantı demiri */
+.wagon:not(:last-child) {
+margin-right: 15px;
+}
+.wagon:not(:last-child)::after {
+content: '';
+position: absolute;
+right: -20px;
+bottom: 20px;
+width: 20px;
+height: 8px;
+background-color: #333;
+border-radius: 0;
+border: none;
+}
+
+/* Lokomotif Bacası */
+.wagon.engine::before {
+content: '';
+position: absolute;
+top: -25px;
+left: 10px;
+width: 20px;
+height: 30px;
+background-color: var(--primary-color);
+border-radius: 5px 5px 0 0;
+border: none;
+}
+
+/* Seçenekler (Bulut Butonlar) */
+.options-container {
+display: flex;
+gap: 20px;
+margin-bottom: 50px;
+flex-wrap: wrap;
+justify-content: center;
+}
+
+.option-btn {
+width: 90px;
+height: 90px;
+background-color: white;
+border: 4px solid var(--secondary-color);
+border-radius: 50%; /* Dairemsi/Bulut şekli için */
+font-size: 2rem;
+font-weight: bold;
+font-family: 'Quicksand', sans-serif;
+color: var(--text-color);
+cursor: pointer;
+box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+position: relative;
+transition: all 0.2s;
+}
+
+/* Bulut efekti için pseudo elementler */
+.option-btn::before, .option-btn::after {
+content: '';
+position: absolute;
+background: white;
+z-index: -1;
+}
+
+.option-btn:active {
+transform: scale(0.95);
+background-color: #f0f0f0;
+}
+
+/* Oyun Bitti Ekranı */
+#end-screen {
+background-color: rgba(255, 255, 255, 0.95);
+z-index: 20;
+}
+
+.final-score {
+font-size: 4rem;
+color: var(--primary-color);
+margin: 20px 0;
+}
+
+/* Animasyonlar */
+@keyframes float {
+0%, 100% { transform: translateY(0); }
+50% { transform: translateY(-5px); }
+}
+
+@keyframes pulse {
+0% { transform: scale(1); }
+50% { transform: scale(1.05); }
+100% { transform: scale(1); }
+}
+
+@keyframes shake {
+0% { transform: translateX(0); }
+25% { transform: translateX(-10px); }
+50% { transform: translateX(10px); }
+75% { transform: translateX(-10px); }
+100% { transform: translateX(0); }
+}
+
+.shake-anim {
+animation: shake 0.5s ease-in-out;
+background-color: rgba(255, 0, 0, 0.1); 
+}
+
+.correct-anim {
+background-color: rgba(0, 255, 0, 0.2) !important;
+}
+
+/* Mobil Düzenlemeler */
+@media (max-width: 400px) {
+.wagon { width: 60px; height: 60px; font-size: 2rem; }
+.option-btn { width: 70px; height: 70px; font-size: 1.5rem; }
+h1 { font-size: 2rem; }
+}
+
+/* Konfeti Canvas */
+#confetti-canvas {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+pointer-events: none;
+z-index: 100;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Konfeti için Canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- BAŞLANGIÇ EKRANI -->
+<div id="start-screen" class="screen">
+<h1>🚂 Sayı Treni</h1>
+<div style="font-size: 5rem; margin-bottom: 20px;">🛤️</div>
+<p style="color: white; font-size: 1.2rem; margin-bottom: 30px; text-align: center; max-width: 80%;">
+Eksik vagonu tamamla,<br>treni hareket ettir!
+</p>
+<button class="btn-start" onclick="startGame()">BAŞLA</button>
+</div>
+
+<!-- OYUN EKRANI -->
+<div id="game-screen" class="screen hidden">
+<div class="hud">
+<div class="lives" id="lives-display">❤️❤️❤️❤️</div>
+<div class="score">Puan: <span id="score-display">0</span></div>
+</div>
+
+<div style="text-align: center; margin-top: 10px; color: #555; font-weight: 600;">
+Soru: <span id="question-counter">1</span> / 12
+</div>
+
+<div class="train-container">
+<div class="train" id="train">
+<!-- Vagonlar JS ile buraya gelecek -->
+</div>
+</div>
+
+<div class="options-container" id="options">
+<!-- Butonlar JS ile buraya gelecek -->
+</div>
+</div>
+
+<!-- BİTİŞ EKRANI -->
+<div id="end-screen" class="screen hidden">
+<h1>Oyun Bitti!</h1>
+<div id="end-message" style="font-size: 1.2rem; color: #555; margin-bottom: 10px;"></div>
+<div class="final-score" id="final-score">0</div>
+<button class="btn-replay" onclick="startGame()">Tekrar Oyna</button>
+</div>
+
+<div class="background-decor"></div>
+
+<script>
+// --- OYUN DEĞİŞKENLERİ ---
+let score = 0;
+let lives = 4;
+let currentQuestion = 0;
+const totalQuestions = 12;
+let correctAnswer = 0;
+let isProcessing = false; // Tıklamaları engellemek için
+
+// --- DOM ELEMENTLERİ ---
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const endScreen = document.getElementById('end-screen');
+const trainElement = document.getElementById('train');
+const optionsElement = document.getElementById('options');
+const scoreDisplay = document.getElementById('score-display');
+const livesDisplay = document.getElementById('lives-display');
+const questionCounter = document.getElementById('question-counter');
+const finalScoreDisplay = document.getElementById('final-score');
+const endMessage = document.getElementById('end-message');
+
+// --- OYUNU BAŞLAT ---
+function startGame() {
+score = 0;
+lives = 4;
+currentQuestion = 0;
+isProcessing = false;
+
+updateHUD();
+
+startScreen.classList.add('hidden');
+endScreen.classList.add('hidden');
+gameScreen.classList.remove('hidden');
+
+generateQuestion();
+}
+
+// --- SORU ÜRETME MOTORU ---
+function generateQuestion() {
+if (currentQuestion >= totalQuestions) {
+gameOver(true);
+return;
+}
+
+currentQuestion++;
+questionCounter.innerText = currentQuestion;
+
+// Soru Tipleri: 0: Öncesi, 1: Ortası, 2: Sonrası
+const type = Math.floor(Math.random() * 3);
+let n1, n2, n3;
+
+// 1 ile 20 arası mantıklı sayılar üret
+// Başlangıç sayısı en az 2 olmalı ki öncesi sorulabilsin (1 için)
+// Maksimum 18 olmalı ki sonrası sorulabilsin (20 için)
+const baseNum = Math.floor(Math.random() * 17) + 2; 
+
+let displayArr = [];
+
+if (type === 0) { // Öncesini Bul: ? - 12 - 13
+correctAnswer = baseNum - 1;
+displayArr = ['?', baseNum, baseNum + 1];
+} else if (type === 1) { // Ortasını Bul: 11 - ? - 13
+correctAnswer = baseNum;
+displayArr = [baseNum - 1, '?', baseNum + 1];
+} else { // Sonrasını Bul: 11 - 12 - ?
+correctAnswer = baseNum + 1;
+displayArr = [baseNum - 1, baseNum, '?'];
+}
+
+renderTrain(displayArr);
+generateOptions(correctAnswer);
+}
+
+// --- TRENİ ÇİZ ---
+function renderTrain(arr) {
+trainElement.innerHTML = '';
+
+// Lokomotif Bacası efekti için ilk vagona özel class eklenmeli ama
+// basitlik adına her vagonu standart yapıp ilkine 'engine' class'ı verelim.
+
+arr.forEach((val, index) => {
+const wagon = document.createElement('div');
+wagon.className = 'wagon';
+
+// İlk eleman lokomotif olsun
+if (index === 0) wagon.classList.add('engine');
+
+if (val === '?') {
+wagon.classList.add('question-mark');
+wagon.innerText = '?';
+} else {
+wagon.innerText = val;
+}
+
+trainElement.appendChild(wagon);
+});
+}
+
+// --- SEÇENEKLERİ ÜRET ---
+function generateOptions(answer) {
+optionsElement.innerHTML = '';
+let options = [answer];
+
+// Yanıltıcı cevaplar üret (Cevabın yakını ama aynısı değil)
+while (options.length < 3) {
+let decoy = answer + (Math.random() < 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1);
+// 1-20 aralığında ve benzersiz olmalı
+if (decoy >= 1 && decoy <= 20 && !options.includes(decoy)) {
+options.push(decoy);
+}
+}
+
+// Seçenekleri karıştır
+options.sort(() => Math.random() - 0.5);
+
+options.forEach(opt => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.innerText = opt;
+btn.onclick = () => checkAnswer(opt, btn);
+optionsElement.appendChild(btn);
+});
+}
+
+// --- CEVAP KONTROL ---
+function checkAnswer(selected, btnElement) {
+if (isProcessing) return;
+isProcessing = true;
+
+if (selected === correctAnswer) {
+// DOĞRU
+score += 10;
+btnElement.style.backgroundColor = '#90EE90'; // Yeşil
+document.body.classList.add('correct-anim');
+playSound('success');
+fireConfetti();
+
+// Vagondaki ? işaretini doğru cevapla değiştir
+const qWagon = document.querySelector('.wagon.question-mark');
+if(qWagon) {
+qWagon.innerText = correctAnswer;
+qWagon.classList.remove('question-mark');
+qWagon.style.backgroundColor = '#90EE90';
+}
+
+setTimeout(() => {
+document.body.classList.remove('correct-anim');
+updateHUD();
+generateQuestion();
+isProcessing = false;
+}, 1500);
+
+} else {
+// YANLIŞ
+score -= 5;
+lives--;
+btnElement.style.backgroundColor = '#FF6B6B'; // Kırmızı
+document.body.classList.add('shake-anim');
+playSound('error');
+
+setTimeout(() => {
+document.body.classList.remove('shake-anim');
+btnElement.style.backgroundColor = 'white';
+updateHUD();
+
+if (lives <= 0) {
+gameOver(false);
+} else {
+isProcessing = false;
+}
+}, 500);
+}
+}
+
+// --- ARAYÜZ GÜNCELLEME ---
+function updateHUD() {
+scoreDisplay.innerText = score;
+let hearts = "";
+for (let i = 0; i < lives; i++) hearts += "❤️";
+livesDisplay.innerText = hearts;
+}
+
+// --- OYUN BİTİŞİ ---
+function gameOver(completed) {
+gameScreen.classList.add('hidden');
+endScreen.classList.remove('hidden');
+finalScoreDisplay.innerText = score;
+
+if (completed) {
+endMessage.innerText = "Harika! Tüm soruları tamamladın!";
+fireConfetti(); // Bol konfeti
+} else {
+endMessage.innerText = "Canların bitti. Tekrar dene!";
+}
+}
+
+// --- SES EFEKTLERİ (Basit Web Audio API) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+if (audioCtx.state === 'suspended') audioCtx.resume();
+
+const oscillator = audioCtx.createOscillator();
+const gainNode = audioCtx.createGain();
+
+oscillator.connect(gainNode);
+gainNode.connect(audioCtx.destination);
+
+if (type === 'success') {
+oscillator.type = 'sine';
+oscillator.frequency.setValueAtTime(500, audioCtx.currentTime);
+oscillator.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime + 0.1);
+gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+oscillator.start();
+oscillator.stop(audioCtx.currentTime + 0.5);
+} else {
+oscillator.type = 'sawtooth';
+oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+oscillator.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+oscillator.start();
+oscillator.stop(audioCtx.currentTime + 0.3);
+}
+}
+
+// --- KONFETİ EFEKTİ (Hafif JS) ---
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function fireConfetti() {
+for (let i = 0; i < 50; i++) {
+particles.push({
+x: window.innerWidth / 2,
+y: window.innerHeight / 2,
+vx: (Math.random() - 0.5) * 10,
+vy: (Math.random() - 0.5) * 10 - 5,
+color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+size: Math.random() * 5 + 5,
+life: 100
+});
+}
+animateConfetti();
+}
+
+function animateConfetti() {
+if (particles.length === 0) return;
+
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+particles.forEach((p, index) => {
+p.x += p.vx;
+p.y += p.vy;
+p.vy += 0.2; // Yerçekimi
+p.life--;
+
+ctx.fillStyle = p.color;
+ctx.fillRect(p.x, p.y, p.size, p.size);
+
+if (p.life <= 0) particles.splice(index, 1);
+});
+
+requestAnimationFrame(animateConfetti);
+}
+</script>
+</body>
+</html>
